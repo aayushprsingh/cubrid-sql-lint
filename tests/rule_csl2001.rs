@@ -62,6 +62,10 @@ fn nested_queries_are_checked() {
         ["*", "*"]
     );
     assert_eq!(
+        wildcard_spans("(SELECT * FROM t) UNION (SELECT * FROM u)"),
+        ["*", "*"]
+    );
+    assert_eq!(
         wildcard_spans("UPDATE t SET a = 1 WHERE id IN (SELECT * FROM u)"),
         ["*"]
     );
