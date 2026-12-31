@@ -86,6 +86,41 @@ fn nested_directories_give_sorted_relative_paths() {
     );
 }
 
+#[test]
+fn current_directory_paths_have_no_leading_dot_slash() {
+    let t = TempDir::new("current-dir");
+    t.write("q/a.sql", "DELETE FROM t;");
+    // Traversing the current directory, with or without the slash, names
+    // the file the same way naming it with a leading ./ does.
+    for root in [".", "./"] {
+        let out = run(&t.0, &["check", "--no-config", "--format", "json", root]);
+        assert_eq!(code(&out), 1, "{}", stderr(&out));
+        assert_eq!(paths(&json(&out)), ["q/a.sql"], "root {root}");
+    }
+    let out = run(
+        &t.0,
+        &["check", "--no-config", "--format", "json", "./q/a.sql"],
+    );
+    assert_eq!(code(&out), 1, "{}", stderr(&out));
+    assert_eq!(paths(&json(&out)), ["q/a.sql"]);
+    // The same file reached by traversal and by name in one invocation is
+    // reported once, under the traversal name.
+    let out = run(
+        &t.0,
+        &["check", "--no-config", "--format", "json", ".", "./q/a.sql"],
+    );
+    assert_eq!(code(&out), 1, "{}", stderr(&out));
+    assert_eq!(paths(&json(&out)), ["q/a.sql"]);
+    // Text output starts with the same path.
+    let out = run(&t.0, &["check", "--no-config", "."]);
+    assert_eq!(code(&out), 1, "{}", stderr(&out));
+    assert!(
+        String::from_utf8_lossy(&out.stdout).contains("q/a.sql:1:1:"),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+}
+
 #[cfg(unix)]
 #[test]
 fn symlink_cycles_are_not_followed_twice() {

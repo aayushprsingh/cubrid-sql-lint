@@ -57,7 +57,12 @@ fn display_of(path: &Path) -> String {
 }
 
 fn join(display: &str, name: &str) -> String {
-    if display.ends_with('/') {
+    // The current directory itself contributes no prefix: children of `.`
+    // or `./` are reported as `q/a.sql`, the same name a named
+    // `./q/a.sql` gets from `display_of`, never `./q/a.sql`.
+    if display == "." || display == "./" {
+        name.to_string()
+    } else if display.ends_with('/') {
         format!("{display}{name}")
     } else {
         format!("{display}/{name}")
